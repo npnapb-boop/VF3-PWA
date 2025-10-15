@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>VF 3 – Range & Charge</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121935">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{
+    --bg: #0b1020;
+    --card: #121935;
+    --accent: #4ade80;
+    --muted: #aab2d5;
+    --text: #e8ecff;
+    --danger: #f87171;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background: radial-gradient(1000px 600px at 20% 0%, #1a245a 0%, var(--bg) 40%, #0a0f25 100%);
+    color: var(--text); line-height:1.5; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  }
+  .wrap{max-width:640px; margin: 20px auto; padding: 0 14px 110px}
+  header h1{font-size: clamp(22px, 5vw, 32px); margin: 0 0 6px; letter-spacing:.2px}
+  header p{margin:0; color: var(--muted)}
+  .grid{display:block; margin-top:16px}
+  .card{
+    background: linear-gradient(180deg, #17204a 0%, var(--card) 100%);
+    border: 1px solid #273069; border-radius: 18px; padding: 14px;
+    box-shadow: 0 10px 30px rgba(2,8,50,.35);
+  }
+  label{display:block; font-weight:600; margin-bottom:6px; font-size:14px}
+  input[type="number"], select{
+    width: 100%; background: #0f1534; color: var(--text);
+    border: 1px solid #273069; border-radius: 14px; padding: 14px 14px;
+    font-size: 18px; outline: none; min-height: 48px;
+  }
+  .row{display:grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 6px}
+  .pill{display:inline-block; padding:4px 10px; border-radius:100px;
+    background:#0f1534; border:1px solid #273069; color: var(--muted); font-size:11px}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:10px;
+    padding: 14px 16px; border-radius: 14px; border: 1px solid #1f2a5a;
+    background: linear-gradient(180deg, #1c2b63 0%, #14204a 100%);
+    color: var(--text); font-weight:700; cursor:pointer; font-size:16px; min-height: 48px;
+  }
+  .btn:active{transform: translateY(1px)}
+  .value{font-weight:800; font-size: clamp(24px, 7vw, 44px); color: var(--accent)}
+  .sub{color: var(--muted); font-weight:600}
+  .danger{color: var(--danger)}
+  .kpi{display:grid; grid-template-columns: 1fr; gap:12px; margin-top: 8px}
+  .kpi .card{padding:14px}
+  .kpi h4{margin:0; font-size:12px; color: var(--muted); font-weight:600}
+  .kpi .num{font-size: 20px; font-weight:800}
+  .note{font-size:11px; color: var(--muted)}
+  footer{margin-top:18px; color: var(--muted); font-size: 12px}
+  .shadow-xl{box-shadow: 0 12px 30px rgba(5,10,40,.45)}
+
+  /* Collapsible sections */
+  details.card{padding: 0; overflow:hidden}
+  details > summary{
+    list-style: none; cursor: pointer; padding: 16px; display:flex;
+    align-items:center; justify-content:space-between; gap:10px;
+    background: linear-gradient(180deg, #17204a 0%, var(--card) 100%);
+    border-bottom: 1px solid #273069; font-weight: 800;
+  }
+  details > summary::-webkit-details-marker{display:none}
+  .section-body{padding: 14px}
+  .chev{transition: transform .25s ease}
+  details[open] .chev{transform: rotate(180deg)}
+
+  /* Sticky bottom actions for mobile */
+  .sticky-actions{
+    position: fixed; left: env(safe-area-inset-left); right: env(safe-area-inset-right);
+    bottom: env(safe-area-inset-bottom); z-index:100;
+    backdrop-filter: blur(10px);
+    background: linear-gradient(180deg, rgba(10,15,37,.3) 0%, #0a0f25 100%);
+    border-top: 1px solid #273069; padding: 10px 14px;
+  }
+  .sticky-actions .inner{
+    max-width:640px; margin:0 auto; display:flex; gap:10px;
+  }
+  .sticky-actions .inner .btn{flex:1}
+
+  @media (min-width: 720px){
+    .wrap{max-width: 860px}
+    .grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:16px}
+    .kpi{grid-template-columns: repeat(3,1fr)}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>VinFast VF 3 — Máy tính quãng đường & sạc</h1>
+      <p>Thiết kế dọc cho điện thoại (Galaxy S22+), dùng offline (PWA).</p>
+      <span class="pill">Công thức: Quãng đường = kWh dùng được / (kWh/100km) × 100</span>
+    </header>
+
+    <div class="grid">
+      <details class="card" open>
+        <summary>Thông số đầu vào <span class="chev">˅</span></summary>
+        <div class="section-body">
+          <div class="row">
+            <div>
+              <label for="cons">Mức tiêu thụ (kWh/100 km)</label>
+              <input id="cons" type="number" step="0.1" min="5" value="9">
+              <div class="note">Nếu chưa biết, tạm dùng 9 kWh/100 km (NEDC tham khảo).</div>
+            </div>
+            <div>
+              <label for="cap">Dung lượng pin khả dụng VF 3 (kWh)</label>
+              <input id="cap" type="number" step="0.01" min="5" value="18.6">
+              <div class="note">Ước tính ~18.6 kWh usable.</div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="soc1">Mức pin ban đầu (%)</label>
+              <input id="soc1" type="number" step="1" min="0" max="100" value="100">
+            </div>
+            <div>
+              <label for="soc2">Mức pin kết thúc (%)</label>
+              <input id="soc2" type="number" step="1" min="0" max="100" value="10">
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="deg">Suy giảm pin (%)</label>
+              <input id="deg" type="number" step="1" min="0" max="40" value="0">
+              <div class="note">Xe đã cũ có thể 5–15%.</div>
+            </div>
+            <div>
+              <label for="payload">Tải trọng & hành lý (kg)</label>
+              <input id="payload" type="number" step="10" min="0" value="0">
+              <div class="note">+100 kg ≈ +3–5% tiêu thụ (app dùng 3.5%).</div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="temp">Nhiệt độ/Điều hòa</label>
+              <select id="temp">
+                <option value="1">Ôn hòa (không điều chỉnh)</option>
+                <option value="0.8">Lạnh (−20% tầm hoạt động)</option>
+                <option value="0.95">Nóng (−5% do A/C)</option>
+              </select>
+            </div>
+            <div>
+              <label for="terrain">Địa hình/lái xe</label>
+              <select id="terrain">
+                <option value="1">Đô thị/phẳng (chuẩn)</option>
+                <option value="0.9">Đồi dốc/hỗn hợp (−10%)</option>
+                <option value="0.8">Đồi dốc/nặng (−20%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn" onclick="calc()">Tính quãng đường</button>
+            <button class="btn" onclick="resetForm()">Đặt lại</button>
+          </div>
+        </div>
+      </details>
+
+      <section class="card shadow-xl">
+        <h3>Kết quả</h3>
+        <div id="resultKm" class="value">— km</div>
+        <div id="resultMeta" class="sub">Nhập thông số và bấm “Tính quãng đường”.</div>
+        <div class="kpi">
+          <div class="card">
+            <h4>Năng lượng dùng được</h4>
+            <div class="num" id="usableKwh">— kWh</div>
+            <div class="note">Đã tính %SOC và % suy giảm.</div>
+          </div>
+          <div class="card">
+            <h4>Mức tiêu thụ hiệu dụng</h4>
+            <div class="num" id="effCons">— kWh/100km</div>
+            <div class="note">Đã tính tải, nhiệt độ, địa hình.</div>
+          </div>
+          <div class="card">
+            <h4>Ước tính quãng đường NEDC</h4>
+            <div class="num" id="nedcKm">— km</div>
+            <div class="note">Nếu chạy 100% → 0% với tiêu thụ đã nhập.</div>
+          </div>
+        </div>
+      </section>
+
+      <details class="card" open>
+        <summary>Sạc & Nhiệt độ <span class="chev">˅</span></summary>
+        <div class="section-body">
+          <div class="row">
+            <div>
+              <label for="socNow">SOC hiện tại (%)</label>
+              <input id="socNow" type="number" min="0" max="100" step="1" value="10">
+            </div>
+            <div>
+              <label for="socTarget">SOC mục tiêu (%)</label>
+              <input id="socTarget" type="number" min="1" max="100" step="1" value="70">
+              <div class="note">Ví dụ 10% → 70% (hãng công bố DC ~36 phút).</div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="chargerType">Loại sạc</label>
+              <select id="chargerType">
+                <option value="AC">AC (sạc chậm)</option>
+                <option value="DC">DC (sạc nhanh)</option>
+              </select>
+            </div>
+            <div>
+              <label for="chargerPower">Công suất trụ sạc (kW)</label>
+              <input id="chargerPower" type="number" min="0.5" step="0.1" value="3.0">
+              <div class="note">VF 3 kèm sạc AC di động ~3 kW; DC thường 30–60 kW.</div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="vehicleLimit">Giới hạn công suất do xe (kW)</label>
+              <input id="vehicleLimit" type="number" min="0.5" step="0.1" value="3.0">
+              <div class="note">AC mặc định 3.0 kW (ước lượng); DC thử 30 kW. Có thể chỉnh.</div>
+            </div>
+            <div>
+              <label for="efficiency">Hiệu suất sạc tổng (%)</label>
+              <input id="efficiency" type="number" min="40" max="100" step="1" value="90">
+              <div class="note">Thường 85–95% ôn hòa; rất lạnh có thể < 70%.</div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="tempCharge">Mức nhiệt độ môi trường</label>
+              <select id="tempCharge">
+                <option value="1.00">Ôn hòa (15–25°C) – 100% tốc độ</option>
+                <option value="0.90">Nóng (25–35°C) – ~90% tốc độ</option>
+                <option value="0.80">Rất nóng (>35°C) – ~80% tốc độ</option>
+                <option value="0.70">Lạnh (0–10°C) – ~70% tốc độ</option>
+                <option value="0.50">Rất lạnh (≤0°C) – ~50% tốc độ</option>
+              </select>
+            </div>
+            <div>
+              <label for="taper">Giảm công suất cuối phiên (taper) (%)</label>
+              <input id="taper" type="number" min="0" max="40" step="1" value="10">
+              <div class="note">Mô phỏng SOC cao sạc chậm lại (mặc định 10%).</div>
+            </div>
+          </div>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn" onclick="calcCharge()">Tính thời gian sạc</button>
+          </div>
+          <div class="kpi">
+            <div class="card">
+              <h4>Năng lượng cần nạp</h4>
+              <div class="num" id="needKwh">— kWh</div>
+              <div class="note">Theo cửa sổ SOC & suy giảm pin.</div>
+            </div>
+            <div class="card">
+              <h4>Công suất hiệu dụng</h4>
+              <div class="num" id="effPower">— kW</div>
+              <div class="note">Đã tính giới hạn xe, nhiệt độ, hiệu suất & taper.</div>
+            </div>
+            <div class="card">
+              <h4>Thời gian ước tính</h4>
+              <div class="num" id="timeCharge">— phút</div>
+              <div class="note">So sánh: DC 10→70% ~36 phút (tham khảo).</div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="sticky-actions">
+      <div class="inner">
+        <button class="btn" onclick="calc()">Tính quãng đường</button>
+        <button class="btn" onclick="calcCharge()">Tính thời gian sạc</button>
+      </div>
+    </div>
+
+    <footer class="card">
+      <strong>Nguồn & giả định:</strong>
+      <ul>
+        <li>Dung lượng pin VF 3 khả dụng ~18.6 kWh; tầm hoạt động ~210–215 km (NEDC) tổng hợp từ hãng/báo xe.</li>
+        <li>Ảnh hưởng nhiệt độ: lạnh giảm ~20–25% tầm hoạt động; nóng giảm nhẹ do A/C.</li>
+        <li>Tải trọng + địa hình ước lượng: +100 kg ⇒ +3–5% tiêu thụ (dùng 3.5%).</li>
+      </ul>
+      <div class="note">Kết quả ước tính; thực tế phụ thuộc tốc độ, gió, lốp, áp suất, A/C, phong cách lái,…</div>
+    </footer>
+  </div>
+
+<script>
+function clamp(x, min, max){return Math.min(Math.max(x, min), max)}
+
+function calc(){
+  const cons = Math.max(0.1, parseFloat(document.getElementById('cons').value || '0'));
+  const cap  = Math.max(0.1, parseFloat(document.getElementById('cap').value || '0'));
+  const soc1 = clamp(parseFloat(document.getElementById('soc1').value || '0'), 0, 100);
+  const soc2 = clamp(parseFloat(document.getElementById('soc2').value || '0'), 0, 100);
+  const deg  = clamp(parseFloat(document.getElementById('deg').value || '0'), 0, 40);
+  const payload = Math.max(0, parseFloat(document.getElementById('payload').value || '0'));
+  const tempFactor = parseFloat(document.getElementById('temp').value || '1');
+  const terrainFactor = parseFloat(document.getElementById('terrain').value || '1');
+
+  if(soc2 >= soc1){
+    document.getElementById('resultKm').textContent = '— km';
+    document.getElementById('resultMeta').innerHTML = '<span class="danger">Mức pin kết thúc phải nhỏ hơn mức pin ban đầu.</span>';
+    document.getElementById('usableKwh').textContent = '— kWh';
+    document.getElementById('effCons').textContent = '— kWh/100km';
+    document.getElementById('nedcKm').textContent = '— km';
+    return;
+  }
+
+  const usableCapacity = cap * (1 - deg/100);
+  const socWindow = (soc1 - soc2)/100;
+  const energyAvailable = usableCapacity * socWindow; // kWh
+
+  const payloadPenalty = 1 + (0.035 * (payload/100.0));
+  const effectiveCons = cons * payloadPenalty / tempFactor / terrainFactor; // kWh/100km adjusted
+
+  const rangeKm = energyAvailable / (effectiveCons/100.0);
+  const nedcRange = cap / (cons/100.0);
+
+  document.getElementById('usableKwh').textContent = energyAvailable.toFixed(2) + ' kWh';
+  document.getElementById('effCons').textContent = effectiveCons.toFixed(2) + ' kWh/100km';
+  document.getElementById('nedcKm').textContent  = Math.round(nedcRange) + ' km';
+
+  document.getElementById('resultKm').textContent = Math.round(rangeKm) + ' km';
+  document.getElementById('resultMeta').innerHTML = 
+    `Từ <strong>${soc1}%</strong> xuống <strong>${soc2}%</strong>; dung lượng khả dụng sau suy giảm <strong>${usableCapacity.toFixed(2)} kWh</strong> × cửa sổ SOC <strong>${(socWindow*100).toFixed(0)}%</strong>.`;
+}
+
+function resetForm(){
+  document.getElementById('cons').value = 9;
+  document.getElementById('cap').value = 18.6;
+  document.getElementById('soc1').value = 100;
+  document.getElementById('soc2').value = 10;
+  document.getElementById('deg').value = 0;
+  document.getElementById('payload').value = 0;
+  document.getElementById('temp').value = "1";
+  document.getElementById('terrain').value = "1";
+  document.getElementById('resultKm').textContent = '— km';
+  document.getElementById('resultMeta').textContent = 'Nhập thông số và bấm “Tính quãng đường”.';
+  document.getElementById('usableKwh').textContent = '— kWh';
+  document.getElementById('effCons').textContent = '— kWh/100km';
+  document.getElementById('nedcKm').textContent = '— km';
+}
+
+function calcCharge(){
+  const cap  = Math.max(0.1, parseFloat(document.getElementById('cap').value || '0'));
+  const deg  = clamp(parseFloat(document.getElementById('deg').value || '0'), 0, 40);
+  const socNow = clamp(parseFloat(document.getElementById('socNow').value || '0'), 0, 100);
+  const socTarget = clamp(parseFloat(document.getElementById('socTarget').value || '0'), 0, 100);
+  const chargerPower = Math.max(0.1, parseFloat(document.getElementById('chargerPower').value || '0'));
+  const vehicleLimit = Math.max(0.1, parseFloat(document.getElementById('vehicleLimit').value || '0'));
+  const effPct = clamp(parseFloat(document.getElementById('efficiency').value || '0'), 40, 100);
+  const tempFactor = parseFloat(document.getElementById('tempCharge').value || '1');
+  const taperPct = clamp(parseFloat(document.getElementById('taper').value || '0'), 0, 40);
+
+  if(socTarget <= socNow){
+    document.getElementById('needKwh').textContent = '— kWh';
+    document.getElementById('effPower').textContent = '— kW';
+    document.getElementById('timeCharge').textContent = '— phút';
+    return;
+  }
+  const usableCapacity = cap * (1 - deg/100);
+  const socWindow = (socTarget - socNow)/100;
+  const energyNeed = usableCapacity * socWindow; // kWh to add
+
+  const basePower = min(chargerPower, vehicleLimit);
+  function min(a,b){return a<b?a:b}
+  const tempPower = basePower * tempFactor;
+  const taperPower = tempPower * (1 - taperPct/100);
+  const effPower = taperPower * (effPct/100);
+
+  const hours = energyNeed / effPower;
+  const minutes = hours * 60;
+
+  document.getElementById('needKwh').textContent = energyNeed.toFixed(2) + ' kWh';
+  document.getElementById('effPower').textContent = effPower.toFixed(2) + ' kW';
+  document.getElementById('timeCharge').textContent = Math.round(minutes) + ' phút';
+}
+
+// PWA service worker registration + install banner
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(console.error);
+  });
+}
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('installBanner');
+  if(banner) banner.style.display = 'block';
+});
+</script>
+
+<div id="installBanner" class="card" style="position:fixed;left:16px;right:16px;bottom:86px;z-index:50;display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div>
+      <strong>Cài đặt ứng dụng</strong>
+      <div class="note">Thêm vào màn hình chính để dùng offline.</div>
+    </div>
+    <div class="actions">
+      <button id="btnInstall" class="btn">Cài đặt</button>
+      <button id="btnClose" class="btn" style="opacity:.8">Đóng</button>
+    </div>
+  </div>
+</div>
+<script>
+const banner = document.getElementById('installBanner');
+const btnInstall = document.getElementById('btnInstall');
+const btnClose = document.getElementById('btnClose');
+if(btnInstall){
+  btnInstall.addEventListener('click', async () => {
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    banner.style.display = 'none';
+  });
+}
+if(btnClose){
+  btnClose.addEventListener('click', () => banner.style.display = 'none');
+}
+</script>
+
+</body>
+</html>
